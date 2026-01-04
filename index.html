@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrackYourStudies - Luxurious Student Planner</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Babel for React -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Import Map for React and Lucide Icons -->
+    <script type="importmap">
+    {
+        "imports": {
+            "react": "https://esm.sh/react@18.2.0",
+            "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+            "lucide-react": "https://esm.sh/lucide-react@0.292.0"
+        }
+    }
+    </script>
+
+    <style>
+        /* Import Fonts */
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600&display=swap');
+
+        :root {
+            --bg-dark: #0f172a;
+            --bg-card: rgba(30, 41, 59, 0.7);
+            --gold-primary: #d4af37;
+            --gold-light: #fcd34d;
+            --gold-dark: #b45309;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: #f8fafc;
+            font-family: 'Inter', sans-serif;
+            overflow: hidden; /* Prevent body scroll, handle in main */
+        }
+
+        .font-serif {
+            font-family: 'Playfair Display', serif;
+        }
+
+        .font-sans {
+            font-family: 'Inter', sans-serif;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .animate-fade-in {
+            animation: fadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .glass-panel {
+            background: var(--bg-card);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .gold-gradient-text {
+            background: linear-gradient(135deg, #fcd34d 0%, #d97706 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .gold-gradient-bg {
+            background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+        }
+
+        .card-hover {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .card-hover:hover {
+            transform: translateY(-4px) scale(1.01);
+            box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.5);
+            border-color: rgba(217, 119, 6, 0.3);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #d97706;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel" data-type="module">
+        import React, { useState, useEffect } from 'react';
+        import { createRoot } from 'react-dom/client';
+        import { 
+            LayoutDashboard, 
+            Calendar, 
+            CheckSquare, 
+            BookOpen, 
+            Book, 
+            FileText,
+            Settings, 
+            Plus, 
+            Trash2, 
+            CheckCircle, 
+            Circle, 
+            Clock, 
+            MapPin, 
+            ChevronRight,
+            Menu,
+            X,
+            GraduationCap,
+            Timer,
+            Armchair,
+            Star,
+            Award
+        } from 'lucide-react';
+
+        // --- Mock Data Generators ---
+        const initialSubjects = [
+            { id: 1, name: 'Advanced Mathematics', color: 'from-blue-600 to-blue-900', teacher: 'Dr. Smith', room: '301' },
+            { id: 2, name: 'Physics II', color: 'from-purple-600 to-purple-900', teacher: 'Prof. Johnson', room: 'Lab B' },
+            { id: 3, name: 'World History', color: 'from-amber-600 to-amber-900', teacher: 'Mrs. Davis', room: '104' },
+            { id: 4, name: 'Computer Science', color: 'from-emerald-600 to-emerald-900', teacher: 'Mr. Wilson', room: '202' },
+            { id: 5, name: 'English Literature', color: 'from-rose-600 to-rose-900', teacher: 'Ms. Clark', room: 'Lib 4' },
+        ];
+
+        const initialTasks = [
+            { id: 1, title: 'Calculus Worksheet', subjectId: 1, dueDate: '2026-02-15', completed: false, type: 'Homework' },
+            { id: 2, title: 'Lab Report', subjectId: 2, dueDate: '2026-02-16', completed: false, type: 'Assignment' },
+            { id: 3, title: 'Read Chapter 4', subjectId: 3, dueDate: '2026-02-14', completed: true, type: 'Reading' },
+        ];
+
+        const initialSchedule = [
+            { id: 1, subjectId: 1, day: 'Mon', start: '09:00', end: '10:30' },
+            { id: 2, subjectId: 2, day: 'Mon', start: '11:00', end: '12:30' },
+            { id: 3, subjectId: 4, day: 'Mon', start: '14:00', end: '15:30' },
+            { id: 4, subjectId: 3, day: 'Tue', start: '09:00', end: '10:30' },
+            { id: 5, subjectId: 1, day: 'Wed', start: '09:00', end: '10:30' },
+        ];
+
+        const initialExams = [
+            { id: 1, subjectId: 1, title: 'Midterm Examination', date: '2026-03-10', time: '09:00', duration: 90, room: 'Hall A', seat: '45' },
+            { id: 2, subjectId: 2, title: 'Physics Unit Test', date: '2026-03-15', time: '13:00', duration: 60, room: 'Lab B', seat: '12' },
+        ];
+
+        // --- Utility Functions ---
+        const getSubject = (id, subjects) => subjects.find(s => s.id === id) || { name: 'Unknown', color: 'from-gray-600 to-gray-800' };
+
+        const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+
+        // --- Components ---
+
+        const SidebarItem = ({ icon: Icon, label, active, onClick }) => (
+            <button
+                onClick={onClick}
+                className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-xl transition-all duration-300 group relative overflow-hidden
+                ${active 
+                    ? 'text-amber-400' 
+                    : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/50'
+                }`}
+            >
+                {active && (
+                <div className="absolute inset-0 bg-gradient-to-r from-amber-500/10 to-transparent border-l-2 border-amber-500" />
+                )}
+                <Icon size={20} className={`relative z-10 transition-transform duration-300 ${active ? 'scale-110' : 'group-hover:scale-110'}`} />
+                <span className={`relative z-10 font-medium tracking-wide ${active ? 'font-semibold' : ''}`}>{label}</span>
+            </button>
+        );
+
+        const ProgressBar = ({ progress }) => (
+            <div className="w-full bg-slate-800 rounded-full h-2 overflow-hidden border border-slate-700">
+                <div 
+                className="h-full rounded-full transition-all duration-1000 ease-out gold-gradient-bg shadow-[0_0_10px_rgba(217,119,6,0.5)]" 
+                style={{ width: `${progress}%` }}
+                />
+            </div>
+        );
+
+        // --- Views ---
+
+        const ExamsView = ({ exams, setExams, subjects }) => {
+            const [isAdding, setIsAdding] = useState(false);
+            const [newExam, setNewExam] = useState({
+                subjectId: subjects[0]?.id || '',
+                title: '',
+                date: '',
+                time: '',
+                duration: '',
+                room: '',
+                seat: ''
+            });
+
+            const handleAddExam = (e) => {
+                e.preventDefault();
+                if (!newExam.title || !newExam.date) return;
+                
+                setExams([...exams, { 
+                ...newExam, 
+                id: Date.now(),
+                subjectId: parseInt(newExam.subjectId),
+                duration: parseInt(newExam.duration) || 60
+                }].sort((a, b) => new Date(a.date) - new Date(b.date)));
+                
+                setNewExam({ subjectId: subjects[0]?.id || '', title: '', date: '', time: '', duration: '', room: '', seat: '' });
+                setIsAdding(false);
+            };
+
+            const deleteExam = (id) => {
+                if(window.confirm('Delete this exam?')) {
+                setExams(exams.filter(e => e.id !== id));
+                }
+            };
+
+            const getDaysLeft = (dateStr) => {
+                const diff = new Date(dateStr) - new Date();
+                const days = Math.ceil(diff / (1000 * 60 * 60 * 24));
+                return days;
+            };
+
+            return (
+                <div className="animate-fade-in space-y-8">
+                <div className="flex items-center justify-between border-b border-slate-800 pb-6">
+                    <div>
+                    <h2 className="text-3xl font-serif text-slate-100">Exam Schedule</h2>
+                    <p className="text-slate-400 mt-1 font-light">Prepare for excellence.</p>
+                    </div>
+                    
+                    <button 
+                    onClick={() => setIsAdding(!isAdding)}
+                    className="gold-gradient-bg text-white px-5 py-2.5 rounded-full transition-all flex items-center gap-2 shadow-lg hover:shadow-amber-900/40 hover:scale-105"
+                    >
+                    {isAdding ? <X size={18} /> : <Plus size={18} />}
+                    <span className="font-medium tracking-wide">{isAdding ? 'Close' : 'Add Exam'}</span>
+                    </button>
+                </div>
+
+                {isAdding && (
+                    <form onSubmit={handleAddExam} className="glass-panel p-8 rounded-2xl animate-fade-in relative overflow-hidden">
+                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-amber-500 to-transparent opacity-50"></div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-6">
+                        <div className="md:col-span-2">
+                            <label className="block text-xs font-bold text-amber-500 uppercase tracking-widest mb-2">Exam Title</label>
+                            <input 
+                            type="text" 
+                            placeholder="e.g. Midterm Assessment" 
+                            className="w-full bg-slate-900/50 rounded-lg border border-slate-700 text-slate-100 focus:ring-1 focus:ring-amber-500 focus:border-amber-500 px-4 py-3 outline-none transition-all placeholder:text-slate-600"
+                            value={newExam.title}
+                            onChange={e => setNewExam({...newExam, title: e.target.value})}
+                            required
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-amber-500 uppercase tracking-widest mb-2">Subject</label>
+                            <select 
+                            className="w-full bg-slate-900/50 rounded-lg border border-slate-700 text-slate-100 focus:ring-1 focus:ring-amber-500 px-4 py-3 outline-none"
+                            value={newExam.subjectId}
+                            onChange={e => setNewExam({...newExam, subjectId: e.target.value})}
+                            >
+                            {subjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                            </select>
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-amber-500 uppercase tracking-widest mb-2">Date</label>
+                            <input 
+                            type="date" 
+                            className="w-full bg-slate-900/50 rounded-lg border border-slate-700 text-slate-100 focus:ring-1 focus:ring-amber-500 px-4 py-3 outline-none"
+                            value={newExam.date}
+                            onChange={e => setNewExam({...newExam, date: e.target.value})}
+                            required
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-amber-500 uppercase tracking-widest mb-2">Time</label>
+                            <input 
+                            type="time" 
+                            className="w-full bg-slate-900/50 rounded-lg border border-slate-700 text-slate-100 focus:ring-1 focus:ring-amber-500 px-4 py-3 outline-none"
+                            value={newExam.time}
+                            onChange={e => setNewExam({...newExam, time: e.target.value})}
+                            required
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-amber-500 uppercase tracking-widest mb-2">Duration (mins)</label>
+                            <input 
+                            type="number" 
+                            placeholder="60"
+                            className="w-full bg-slate-900/50 rounded-lg border border-slate-700 text-slate-100 focus:ring-1 focus:ring-amber-500 px-4 py-3 outline-none"
+                            value={newExam.duration}
+                            onChange={e => setNewExam({...newExam, duration: e.target.value})}
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-amber-500 uppercase tracking-widest mb-2">Room</label>
+                            <input 
+                            type="text" 
+                            placeholder="Hall A"
+                            className="w-full bg-slate-900/50 rounded-lg border border-slate-700 text-slate-100 focus:ring-1 focus:ring-amber-500 px-4 py-3 outline-none"
+                            value={newExam.room}
+                            onChange={e => setNewExam({...newExam, room: e.target.value})}
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-xs font-bold text-amber-500 uppercase tracking-widest mb-2">Seat #</label>
+                            <input 
+                            type="text" 
+                            placeholder="B-12"
+                            className="w-full bg-slate-900/50 rounded-lg border border-slate-700 text-slate-100 focus:ring-1 focus:ring-amber-500 px-4 py-3 outline-none"
+                            value={newExam.seat}
+                            onChange={e => setNewExam({...newExam, seat: e.target.value})}
+                            />
+                        </div>
+                    </div>
+                    <button type="submit" className="w-full bg-slate-100 text-slate-900 py-3.5 rounded-xl font-bold hover:bg-white transition-colors shadow-lg">
+                        Confirm Schedule
+                    </button>
+                    </form>
+                )}
+
+                <div className="space-y-4">
+                    {exams.length === 0 ? (
+                    <div className="text-center py-16 glass-panel rounded-3xl border-dashed border-2 border-slate-700">
+                        <div className="w-20 h-20 bg-slate-800 text-slate-600 rounded-full flex items-center justify-center mx-auto mb-6">
+                        <Award size={40} />
+                        </div>
+                        <h3 className="text-xl font-serif text-slate-200">No Exams Scheduled</h3>
+                        <p className="text-slate-500 mt-2">Your academic calendar is currently clear.</p>
+                    </div>
+                    ) : (
+                    exams.map(exam => {
+                        const subject = getSubject(exam.subjectId, subjects);
+                        const daysLeft = getDaysLeft(exam.date);
+                        const dateObj = new Date(exam.date);
+                        
+                        return (
+                        <div key={exam.id} className="glass-panel rounded-2xl p-0 card-hover overflow-hidden flex flex-col md:flex-row group">
+                            {/* Left Color Strip & Date */}
+                            <div className={`md:w-40 bg-gradient-to-br ${subject.color} p-6 flex flex-col items-center justify-center text-white text-center relative`}>
+                                <div className="absolute inset-0 bg-black/20"></div>
+                                <span className="relative z-10 text-4xl font-serif font-bold">{dateObj.getDate()}</span>
+                                <span className="relative z-10 text-sm font-medium uppercase tracking-widest opacity-90 mt-1">{dateObj.toLocaleDateString('en-US', { month: 'short' })}</span>
+                                <span className="relative z-10 text-xs opacity-75 mt-2 font-light">{dateObj.toLocaleDateString('en-US', { weekday: 'long' })}</span>
+                            </div>
+                            
+                            {/* Content */}
+                            <div className="flex-1 p-6 flex flex-col md:flex-row items-start md:items-center gap-6 relative">
+                                <div className="flex-1 z-10">
+                                <div className="flex items-center gap-3 mb-2">
+                                    <span className="text-[10px] uppercase font-bold px-3 py-1 rounded-full border border-slate-700 text-slate-400 tracking-wider">
+                                    {subject.name}
+                                    </span>
+                                    {daysLeft <= 3 && daysLeft >= 0 && (
+                                    <span className="text-[10px] uppercase font-bold px-3 py-1 rounded-full bg-rose-900/30 border border-rose-900/50 text-rose-400 animate-pulse">
+                                        Priority
+                                    </span>
+                                    )}
+                                </div>
+                                <h3 className="text-2xl font-serif text-slate-100 group-hover:text-amber-400 transition-colors">{exam.title}</h3>
+                                <div className="flex flex-wrap gap-6 mt-4 text-sm text-slate-400 font-light">
+                                    <div className="flex items-center gap-2">
+                                    <Clock size={16} className="text-amber-500" />
+                                    {exam.time} <span className="text-slate-600">|</span> {exam.duration} mins
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                    <MapPin size={16} className="text-amber-500" />
+                                    {exam.room || 'TBA'}
+                                    </div>
+                                    {exam.seat && (
+                                    <div className="flex items-center gap-2">
+                                        <Armchair size={16} className="text-amber-500" />
+                                        Seat {exam.seat}
+                                    </div>
+                                    )}
+                                </div>
+                                </div>
+                                
+                                {/* Countdown Badge */}
+                                <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-end border-t md:border-t-0 border-slate-800 pt-4 md:pt-0 z-10">
+                                <div className="text-right px-4 border-r border-slate-800 md:border-none">
+                                    {daysLeft < 0 ? (
+                                    <span className="text-slate-500 font-serif italic">Completed</span>
+                                    ) : (
+                                    <>
+                                        <p className="text-[10px] text-amber-500 uppercase tracking-widest mb-1">Countdown</p>
+                                        <p className={`text-3xl font-serif ${daysLeft <= 2 ? 'text-rose-400' : 'text-slate-100'}`}>
+                                        {daysLeft === 0 ? 'Today' : daysLeft === 1 ? '1 Day' : `${daysLeft} Days`}
+                                        </p>
+                                    </>
+                                    )}
+                                </div>
+                                <button onClick={() => deleteExam(exam.id)} className="text-slate-600 hover:text-rose-400 p-2 hover:bg-rose-900/20 rounded-full transition-all">
+                                    <Trash2 size={20} />
+                                </button>
+                                </div>
+                                
+                                {/* Background decoration */}
+                                <div className="absolute right-0 bottom-0 opacity-5 pointer-events-none transform translate-y-1/3 translate-x-1/4">
+                                <FileText size={150} />
+                                </div>
+                            </div>
+                        </div>
+                        );
+                    })
+                    )}
+                </div>
+                </div>
+            );
+        };
+
+        const SubjectsView = ({ subjects, setSubjects }) => {
+            const [isEditing, setIsEditing] = useState(false);
+            const [newSubject, setNewSubject] = useState({ name: '', teacher: '', room: '', color: 'from-blue-600 to-blue-900' });
+
+            const gradients = [
+                'from-blue-600 to-blue-900', 
+                'from-purple-600 to-purple-900', 
+                'from-amber-600 to-amber-900', 
+                'from-emerald-600 to-emerald-900', 
+                'from-rose-600 to-rose-900', 
+                'from-cyan-600 to-cyan-900',
+                'from-indigo-600 to-indigo-900',
+                'from-slate-600 to-slate-900'
+            ];
+
+            const handleAddSubject = (e) => {
+                e.preventDefault();
+                if (!newSubject.name) return;
+                const subject = { ...newSubject, id: Date.now() };
+                setSubjects([...subjects, subject]);
+                setNewSubject({ name: '', teacher: '', room: '', color: 'from-blue-600 to-blue-900' });
+                setIsEditing(false);
+            };
+
+            const deleteSubject = (id) => {
+                if (window.confirm("Delete this subject?")) {
+                setSubjects(subjects.filter(s => s.id !== id));
+                }
+            };
+
+            return (
+                <div className="animate-fade-in space-y-8">
+                <div className="flex items-center justify-between border-b border-slate-800 pb-6">
+                    <div>
+                    <h2 className="text-3xl font-serif text-slate-100">Academic Subjects</h2>
+                    <p className="text-slate-400 mt-1 font-light">Manage your curriculum.</p>
+                    </div>
+                    <button 
+                    onClick={() => setIsEditing(!isEditing)}
+                    className="gold-gradient-bg text-white px-5 py-2.5 rounded-full transition-all flex items-center gap-2 shadow-lg hover:shadow-amber-900/40 hover:scale-105"
+                    >
+                    {isEditing ? <X size={18} /> : <Plus size={18} />}
+                    <span className="font-medium tracking-wide">{isEditing ? 'Cancel' : 'Add Subject'}</span>
+                    </button>
+                </div>
+
+                {isEditing && (
+                    <form onSubmit={handleAddSubject} className="glass-panel p-8 rounded-2xl animate-fade-in mb-8">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div>
+                        <label className="block text-xs font-bold text-amber-500 uppercase tracking-widest mb-2">Subject Name</label>
+                        <input 
+                            type="text" 
+                            placeholder="e.g. Mathematics" 
+                            className="w-full bg-slate-900/50 rounded-lg border border-slate-700 text-slate-100 focus:ring-1 focus:ring-amber-500 focus:border-amber-500 px-4 py-3 outline-none"
+                            value={newSubject.name}
+                            onChange={e => setNewSubject({...newSubject, name: e.target.value})}
+                            required
+                        />
+                        </div>
+                        <div>
+                        <label className="block text-xs font-bold text-amber-500 uppercase tracking-widest mb-2">Teacher</label>
+                        <input 
+                            type="text" 
+                            placeholder="e.g. Dr. Smith" 
+                            className="w-full bg-slate-900/50 rounded-lg border border-slate-700 text-slate-100 focus:ring-1 focus:ring-amber-500 focus:border-amber-500 px-4 py-3 outline-none"
+                            value={newSubject.teacher}
+                            onChange={e => setNewSubject({...newSubject, teacher: e.target.value})}
+                        />
+                        </div>
+                        <div>
+                        <label className="block text-xs font-bold text-amber-500 uppercase tracking-widest mb-2">Room/Location</label>
+                        <input 
+                            type="text" 
+                            placeholder="e.g. Room 101" 
+                            className="w-full bg-slate-900/50 rounded-lg border border-slate-700 text-slate-100 focus:ring-1 focus:ring-amber-500 focus:border-amber-500 px-4 py-3 outline-none"
+                            value={newSubject.room}
+                            onChange={e => setNewSubject({...newSubject, room: e.target.value})}
+                        />
+                        </div>
+                        <div>
+                        <label className="block text-xs font-bold text-amber-500 uppercase tracking-widest mb-2">Theme</label>
+                        <div className="flex gap-3 flex-wrap">
+                            {gradients.map(g => (
+                            <button 
+                                key={g}
+                                type="button"
+                                onClick={() => setNewSubject({...newSubject, color: g})}
+                                className={`w-10 h-10 rounded-full bg-gradient-to-br ${g} ${newSubject.color === g ? 'ring-2 ring-offset-2 ring-offset-slate-900 ring-amber-500 scale-110' : 'opacity-70 hover:opacity-100'} transition-all`}
+                            />
+                            ))}
+                        </div>
+                        </div>
+                    </div>
+                    <button type="submit" className="w-full bg-slate-100 text-slate-900 py-3.5 rounded-xl font-bold hover:bg-white transition-colors shadow-lg">
+                        Save Subject
+                    </button>
+                    </form>
+                )}
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {subjects.map(subject => (
+                    <div key={subject.id} className="glass-panel p-6 rounded-2xl card-hover group relative overflow-hidden flex flex-col justify-between min-h-[240px]">
+                        <div className={`absolute top-0 left-0 w-full h-1 bg-gradient-to-r ${subject.color}`} />
+                        
+                        {/* Background Glow */}
+                        <div className={`absolute -top-10 -right-10 w-32 h-32 rounded-full bg-gradient-to-br ${subject.color} opacity-20 blur-3xl group-hover:opacity-30 transition-opacity`}></div>
+                        
+                        <div>
+                            <div className="flex justify-between items-start mb-6 relative z-10">
+                            <div className={`p-3.5 rounded-2xl bg-gradient-to-br ${subject.color} shadow-lg`}>
+                                <BookOpen size={24} className="text-white" />
+                            </div>
+                            <button 
+                                onClick={() => deleteSubject(subject.id)} 
+                                className="text-slate-600 hover:text-rose-500 hover:bg-slate-800 p-2 rounded-full transition-all"
+                            >
+                                <Trash2 size={18} />
+                            </button>
+                            </div>
+                            
+                            <h3 className="text-2xl font-serif text-slate-100 mb-1 leading-tight">{subject.name}</h3>
+                            <div className="h-0.5 w-12 bg-slate-700 mt-4 mb-4"></div>
+                        </div>
+                        
+                        <div className="space-y-3 relative z-10">
+                        <div className="flex items-center gap-3 text-slate-400 text-sm font-light">
+                            <GraduationCap size={16} className="text-amber-500/80" />
+                            <span>{subject.teacher || 'No Teacher Assigned'}</span>
+                        </div>
+                        <div className="flex items-center gap-3 text-slate-400 text-sm font-light">
+                            <MapPin size={16} className="text-amber-500/80" />
+                            <span>{subject.room || 'No Room Assigned'}</span>
+                        </div>
+                        </div>
+                    </div>
+                    ))}
+                    
+                    <button 
+                    onClick={() => setIsEditing(true)}
+                    className="rounded-2xl border border-dashed border-slate-700 p-6 flex flex-col items-center justify-center text-slate-500 hover:border-amber-500/50 hover:text-amber-400 hover:bg-slate-800/30 transition-all min-h-[240px] group"
+                    >
+                    <div className="w-16 h-16 rounded-full bg-slate-800 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-inner">
+                        <Plus size={32} className="text-slate-400 group-hover:text-amber-400" />
+                    </div>
+                    <span className="font-serif font-medium tracking-wide">Add New Subject</span>
+                    </button>
+                </div>
+                </div>
+            );
+        };
+
+        const DashboardView = ({ subjects, tasks, schedule }) => {
+            const pendingTasks = tasks.filter(t => !t.completed);
+            const progress = Math.round(((tasks.length - pendingTasks.length) / tasks.length) * 100) || 0;
+            
+            const today = new Date().toLocaleDateString('en-US', { weekday: 'short' });
+            const todaysClasses = schedule
+                .filter(s => s.day === today || (today === 'Sun' || today === 'Sat' ? s.day === 'Mon' : false))
+                .sort((a, b) => a.start.localeCompare(b.start));
+
+            return (
+                <div className="space-y-8 animate-fade-in">
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-800 pb-8">
+                    <div>
+                    <h2 className="text-4xl font-serif text-white tracking-tight">Dashboard</h2>
+                    <p className="text-slate-400 mt-2 font-light text-lg">Your academic performance overview.</p>
+                    </div>
+                    <div className="glass-panel px-6 py-3 rounded-full flex items-center gap-4 border-amber-500/20">
+                    <div className="text-right">
+                        <p className="text-[10px] text-amber-500 font-bold uppercase tracking-widest">Current Term</p>
+                        <p className="text-sm font-medium text-slate-200">Fall Semester 2026</p>
+                    </div>
+                    <div className="h-10 w-10 bg-gradient-to-br from-amber-400 to-amber-600 rounded-full flex items-center justify-center text-slate-900 shadow-lg shadow-amber-500/20">
+                        <GraduationCap size={20} />
+                    </div>
+                    </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div className="glass-panel p-8 rounded-3xl card-hover relative overflow-hidden group">
+                    <div className="absolute top-0 right-0 p-8 opacity-5 transform translate-x-4 -translate-y-4 group-hover:scale-110 transition-transform">
+                        <CheckSquare size={120} />
+                    </div>
+                    <div className="flex justify-between items-start mb-6">
+                        <div>
+                        <p className="text-amber-500 text-xs font-bold uppercase tracking-widest mb-1">Assignments</p>
+                        <h3 className="text-4xl font-serif text-white">{pendingTasks.length}</h3>
+                        <span className="text-slate-400 text-sm">Pending Tasks</span>
+                        </div>
+                        <div className="p-3 bg-slate-800/50 rounded-2xl text-amber-400 border border-slate-700">
+                        <CheckSquare size={24} />
+                        </div>
+                    </div>
+                    <div className="mt-4">
+                        <div className="flex justify-between text-xs mb-3 text-slate-400 font-medium tracking-wide">
+                        <span>Completion Rate</span>
+                        <span className="text-white">{progress}%</span>
+                        </div>
+                        <ProgressBar progress={progress} />
+                    </div>
+                    </div>
+
+                    <div className="bg-gradient-to-br from-slate-800 to-slate-900 p-8 rounded-3xl shadow-xl card-hover text-white relative overflow-hidden border border-slate-700 group">
+                    <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-5"></div>
+                    <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 rounded-full blur-3xl"></div>
+                    
+                    <div className="relative z-10">
+                        <div className="flex items-center gap-2 mb-2">
+                            <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                            <p className="text-amber-500 text-xs font-bold uppercase tracking-widest">Up Next</p>
+                        </div>
+                        
+                        {todaysClasses.length > 0 ? (
+                        <>
+                            <h3 className="text-2xl font-serif font-bold mt-2 mb-1 truncate">{getSubject(todaysClasses[0].subjectId, subjects).name}</h3>
+                            <p className="text-slate-400 text-sm mb-6">{getSubject(todaysClasses[0].subjectId, subjects).teacher}</p>
+                            
+                            <div className="flex items-center gap-3">
+                                <div className="flex items-center gap-2 px-4 py-2 bg-slate-950/50 rounded-lg backdrop-blur-sm border border-slate-700">
+                                    <Clock size={16} className="text-amber-500" />
+                                    <span className="text-sm font-medium">{todaysClasses[0].start}</span>
+                                </div>
+                                <div className="flex items-center gap-2 px-4 py-2 bg-slate-950/50 rounded-lg backdrop-blur-sm border border-slate-700">
+                                    <MapPin size={16} className="text-amber-500" />
+                                    <span className="text-sm font-medium">{getSubject(todaysClasses[0].subjectId, subjects).room}</span>
+                                </div>
+                            </div>
+                        </>
+                        ) : (
+                        <div className="flex flex-col h-full justify-center">
+                            <h3 className="text-2xl font-serif mt-2">No classes remaining today.</h3>
+                            <p className="text-slate-400 text-sm mt-1">Enjoy your leisure time.</p>
+                        </div>
+                        )}
+                    </div>
+                    </div>
+
+                    <div className="glass-panel p-8 rounded-3xl card-hover relative overflow-hidden">
+                    <div className="flex justify-between items-start mb-6">
+                        <div>
+                        <p className="text-amber-500 text-xs font-bold uppercase tracking-widest mb-1">Consistency</p>
+                        <h3 className="text-4xl font-serif text-white">4 <span className="text-lg text-slate-400 font-sans">Days</span></h3>
+                        <span className="text-slate-400 text-sm">Study Streak</span>
+                        </div>
+                        <div className="p-3 bg-slate-800/50 rounded-2xl text-amber-400 border border-slate-700">
+                        <Star size={24} />
+                        </div>
+                    </div>
+                    <p className="text-sm text-slate-400 mt-4 leading-relaxed font-light">
+                        "Excellence is not an act, but a habit." <br/> Keep up the momentum.
+                    </p>
+                    </div>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div className="glass-panel rounded-3xl p-8">
+                    <div className="flex items-center justify-between mb-8">
+                        <h3 className="font-serif text-xl text-slate-100">Today's Schedule</h3>
+                        <button className="text-amber-500 text-xs font-bold uppercase tracking-widest hover:text-amber-400 transition-colors">Full Calendar</button>
+                    </div>
+                    <div className="space-y-4">
+                        {todaysClasses.length === 0 ? (
+                        <div className="text-center py-12 text-slate-500 font-light border-2 border-dashed border-slate-800 rounded-2xl">
+                            No classes scheduled for today.
+                        </div>
+                        ) : (
+                        todaysClasses.map((cls, idx) => {
+                            const subject = getSubject(cls.subjectId, subjects);
+                            return (
+                            <div key={idx} className="flex items-center gap-6 p-4 hover:bg-slate-800/50 rounded-2xl transition-all group cursor-pointer border border-transparent hover:border-slate-700">
+                                <div className="flex flex-col items-center min-w-[60px]">
+                                <span className="text-xs font-bold text-slate-500">{cls.start}</span>
+                                <div className="h-8 w-px bg-slate-700 my-1 group-hover:bg-amber-500 transition-colors"></div>
+                                <span className="text-xs font-bold text-slate-500">{cls.end}</span>
+                                </div>
+                                
+                                <div className="flex-1 flex items-center gap-4 bg-slate-900/40 p-3 rounded-xl border border-slate-800/50">
+                                    <div className={`h-10 w-1 rounded-full bg-gradient-to-b ${subject.color}`}></div>
+                                    <div>
+                                        <h4 className="font-medium text-slate-200">{subject.name}</h4>
+                                        <p className="text-xs text-slate-500 mt-0.5 font-light">{subject.room} • {subject.teacher}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            );
+                        })
+                        )}
+                    </div>
+                    </div>
+
+                    <div className="glass-panel rounded-3xl p-8">
+                    <div className="flex items-center justify-between mb-8">
+                        <h3 className="font-serif text-xl text-slate-100">Priority Tasks</h3>
+                        <button className="text-amber-500 text-xs font-bold uppercase tracking-widest hover:text-amber-400 transition-colors">Add New</button>
+                    </div>
+                    <div className="space-y-3">
+                        {pendingTasks.slice(0, 4).map(task => {
+                        const subject = getSubject(task.subjectId, subjects);
+                        return (
+                            <div key={task.id} className="flex items-center gap-4 p-4 bg-slate-900/40 rounded-xl border border-slate-800 hover:border-amber-500/30 transition-all group">
+                            <button className="text-slate-600 hover:text-amber-500 transition-colors">
+                                <Circle size={22} />
+                            </button>
+                            <div className="flex-1">
+                                <h4 className="font-medium text-slate-300 text-sm group-hover:text-white transition-colors">{task.title}</h4>
+                                <div className="flex items-center gap-3 mt-2">
+                                <span className="text-[10px] uppercase font-bold tracking-wider text-amber-500/80">
+                                    {subject.name}
+                                </span>
+                                <span className="text-xs text-slate-500 font-light border-l border-slate-700 pl-3">Due {new Date(task.dueDate).toLocaleDateString()}</span>
+                                </div>
+                            </div>
+                            </div>
+                        );
+                        })}
+                        {pendingTasks.length === 0 && (
+                        <div className="text-center py-12 text-slate-500 font-light border-2 border-dashed border-slate-800 rounded-2xl">
+                            <div className="inline-flex p-4 bg-slate-800/50 text-amber-500 rounded-full mb-3 shadow-lg">
+                            <CheckCircle size={24} />
+                            </div>
+                            <p>All tasks completed.</p>
+                        </div>
+                        )}
+                    </div>
+                    </div>
+                </div>
+                </div>
+            );
+        };
+
+        const CalendarView = ({ subjects, schedule }) => {
+            return (
+                <div className="animate-fade-in h-full flex flex-col">
+                <div className="flex items-center justify-between mb-6 border-b border-slate-800 pb-6">
+                    <h2 className="text-3xl font-serif text-slate-100">Weekly Schedule</h2>
+                    <div className="text-xs text-amber-500 border border-amber-500/30 px-4 py-1.5 rounded-full uppercase tracking-widest font-bold">
+                        Week A
+                    </div>
+                </div>
+
+                <div className="flex-1 glass-panel rounded-3xl overflow-hidden flex flex-col border border-slate-700">
+                    <div className="grid grid-cols-6 border-b border-slate-700 bg-slate-900/80">
+                    <div className="p-4 border-r border-slate-700 text-[10px] font-bold text-slate-500 text-center uppercase tracking-widest">Time</div>
+                    {days.map(day => (
+                        <div key={day} className="p-4 text-center border-r border-slate-700 last:border-0">
+                        <span className="font-serif font-bold text-slate-300 block">{day}</span>
+                        </div>
+                    ))}
+                    </div>
+                    
+                    <div className="flex-1 overflow-y-auto relative bg-slate-900/30">
+                    <div className="grid grid-cols-6 min-h-[600px]">
+                        <div className="border-r border-slate-700 bg-slate-900/50">
+                        {['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'].map(time => (
+                            <div key={time} className="h-24 border-b border-slate-800 text-[10px] text-slate-500 p-3 text-right font-mono">
+                            {time}
+                            </div>
+                        ))}
+                        </div>
+
+                        {days.map((day, dayIdx) => (
+                        <div key={day} className="relative border-r border-slate-700 last:border-0 hover:bg-slate-800/20 transition-colors">
+                            {Array(9).fill(0).map((_, i) => (
+                            <div key={i} className="h-24 border-b border-slate-800"></div>
+                            ))}
+                            
+                            {schedule.filter(s => s.day === day).map(evt => {
+                            const subject = getSubject(evt.subjectId, subjects);
+                            const startHour = parseInt(evt.start.split(':')[0]);
+                            const startMin = parseInt(evt.start.split(':')[1]);
+                            const top = (startHour - 8) * 96 + (startMin / 60) * 96;
+                            
+                            return (
+                                <div 
+                                    key={evt.id}
+                                    className={`absolute left-1 right-1 p-3 rounded-xl bg-gradient-to-br ${subject.color} shadow-lg cursor-pointer hover:brightness-110 transition-all border border-white/10 group`}
+                                    style={{ top: `${top}px`, height: '85px' }}
+                                >
+                                <div className="text-xs font-bold text-white shadow-black drop-shadow-md truncate">{subject.name}</div>
+                                <div className="text-[10px] text-white/80 mt-1 flex items-center gap-1">
+                                    <Clock size={10} /> {evt.start}
+                                </div>
+                                <div className="text-[10px] text-white/80 flex items-center gap-1">
+                                    <MapPin size={10} /> {subject.room}
+                                </div>
+                                </div>
+                            );
+                            })}
+                        </div>
+                        ))}
+                    </div>
+                    </div>
+                </div>
+                </div>
+            );
+        };
+
+        const TasksView = ({ tasks, setTasks, subjects }) => {
+            const [newTask, setNewTask] = useState('');
+            const [selectedSubject, setSelectedSubject] = useState(subjects[0]?.id);
+
+            const toggleTask = (id) => {
+                setTasks(tasks.map(t => t.id === id ? { ...t, completed: !t.completed } : t));
+            };
+
+            const addTask = (e) => {
+                e.preventDefault();
+                if (!newTask) return;
+                const task = {
+                id: Date.now(),
+                title: newTask,
+                subjectId: parseInt(selectedSubject),
+                dueDate: new Date().toISOString().split('T')[0],
+                completed: false,
+                type: 'Task'
+                };
+                setTasks([...tasks, task]);
+                setNewTask('');
+            };
+
+            const deleteTask = (id) => {
+                setTasks(tasks.filter(t => t.id !== id));
+            };
+
+            return (
+                <div className="animate-fade-in max-w-4xl mx-auto">
+                <div className="flex items-center justify-between mb-8 border-b border-slate-800 pb-6">
+                    <div>
+                    <h2 className="text-3xl font-serif text-slate-100">Assignments</h2>
+                    <p className="text-slate-400 mt-1 font-light">Stay organized.</p>
+                    </div>
+                </div>
+
+                <form onSubmit={addTask} className="glass-panel p-3 rounded-2xl flex gap-3 mb-10 focus-within:ring-1 ring-amber-500 transition-all">
+                    <select 
+                    value={selectedSubject}
+                    onChange={(e) => setSelectedSubject(e.target.value)}
+                    className="bg-slate-900 border border-slate-700 rounded-xl text-sm font-medium text-slate-300 focus:ring-0 cursor-pointer px-4 py-2 outline-none hover:bg-slate-800 transition-colors"
+                    >
+                    {subjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                    </select>
+                    <input 
+                    type="text" 
+                    placeholder="Add a new task..." 
+                    className="flex-1 bg-transparent border-none focus:ring-0 text-slate-200 placeholder:text-slate-600 outline-none"
+                    value={newTask}
+                    onChange={(e) => setNewTask(e.target.value)}
+                    />
+                    <button type="submit" className="gold-gradient-bg text-white p-3 rounded-xl hover:shadow-lg hover:scale-105 transition-all">
+                    <Plus size={20} />
+                    </button>
+                </form>
+
+                <div className="space-y-8">
+                    <div>
+                    <h3 className="text-xs font-bold text-amber-500 uppercase tracking-widest mb-4 pl-1">To Do</h3>
+                    <div className="space-y-3">
+                        {tasks.filter(t => !t.completed).map(task => {
+                        const subject = getSubject(task.subjectId, subjects);
+                        return (
+                            <div key={task.id} className="group glass-panel p-5 rounded-2xl hover:bg-slate-800/50 transition-all flex items-center gap-5 border border-slate-800 hover:border-amber-500/30">
+                            <button onClick={() => toggleTask(task.id)} className="text-slate-500 hover:text-amber-500 transition-colors">
+                                <Circle size={24} />
+                            </button>
+                            <div className="flex-1">
+                                <p className="font-medium text-slate-200 text-lg">{task.title}</p>
+                                <div className="flex items-center gap-3 mt-1.5">
+                                <span className="text-[10px] uppercase font-bold tracking-wider text-amber-500/90 bg-amber-500/10 px-2 py-0.5 rounded">
+                                    {subject.name}
+                                </span>
+                                <span className="text-xs text-slate-500 font-light flex items-center gap-1">
+                                    <Clock size={12} /> Due {task.dueDate}
+                                </span>
+                                </div>
+                            </div>
+                            <button onClick={() => deleteTask(task.id)} className="text-slate-600 hover:text-rose-500 opacity-0 group-hover:opacity-100 transition-all">
+                                <Trash2 size={20} />
+                            </button>
+                            </div>
+                        );
+                        })}
+                        {tasks.filter(t => !t.completed).length === 0 && (
+                            <div className="text-center py-12 border-2 border-dashed border-slate-800 rounded-2xl opacity-50">
+                                <p className="text-slate-400 font-serif italic">No pending tasks.</p>
+                            </div>
+                        )}
+                    </div>
+                    </div>
+
+                    {tasks.filter(t => t.completed).length > 0 && (
+                    <div className="opacity-50 hover:opacity-100 transition-opacity">
+                        <h3 className="text-xs font-bold text-slate-600 uppercase tracking-widest mb-4 pl-1">Completed</h3>
+                        <div className="space-y-3">
+                        {tasks.filter(t => t.completed).map(task => (
+                            <div key={task.id} className="bg-slate-900/30 p-4 rounded-xl border border-slate-800 flex items-center gap-4">
+                            <button onClick={() => toggleTask(task.id)} className="text-amber-500">
+                                <CheckCircle size={20} />
+                            </button>
+                            <span className="line-through text-slate-500">{task.title}</span>
+                            </div>
+                        ))}
+                        </div>
+                    </div>
+                    )}
+                </div>
+                </div>
+            );
+        };
+
+        // --- Main App Component ---
+
+        function TrackYourStudiesApp() {
+            const [activeTab, setActiveTab] = useState('dashboard');
+            const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+            
+            // Persistence
+            const [subjects, setSubjects] = useState(() => {
+                const saved = localStorage.getItem('tys_lux_subjects');
+                return saved ? JSON.parse(saved) : initialSubjects;
+            });
+            
+            const [tasks, setTasks] = useState(() => {
+                const saved = localStorage.getItem('tys_lux_tasks');
+                return saved ? JSON.parse(saved) : initialTasks;
+            });
+
+            const [schedule, setSchedule] = useState(() => {
+                const saved = localStorage.getItem('tys_lux_schedule');
+                return saved ? JSON.parse(saved) : initialSchedule;
+            });
+
+            const [exams, setExams] = useState(() => {
+                const saved = localStorage.getItem('tys_lux_exams');
+                return saved ? JSON.parse(saved) : initialExams;
+            });
+
+            useEffect(() => {
+                localStorage.setItem('tys_lux_subjects', JSON.stringify(subjects));
+                localStorage.setItem('tys_lux_tasks', JSON.stringify(tasks));
+                localStorage.setItem('tys_lux_schedule', JSON.stringify(schedule));
+                localStorage.setItem('tys_lux_exams', JSON.stringify(exams));
+            }, [subjects, tasks, schedule, exams]);
+
+            const toggleMobileMenu = () => setIsMobileMenuOpen(!isMobileMenuOpen);
+
+            const renderContent = () => {
+                switch(activeTab) {
+                case 'dashboard': return <DashboardView subjects={subjects} tasks={tasks} schedule={schedule} />;
+                case 'calendar': return <CalendarView subjects={subjects} schedule={schedule} />;
+                case 'tasks': return <TasksView tasks={tasks} setTasks={setTasks} subjects={subjects} />;
+                case 'subjects': return <SubjectsView subjects={subjects} setSubjects={setSubjects} />;
+                case 'exams': return <ExamsView exams={exams} setExams={setExams} subjects={subjects} />;
+                default: return <DashboardView subjects={subjects} tasks={tasks} schedule={schedule} />;
+                }
+            };
+
+            return (
+                <div className="min-h-screen bg-[#0f172a] font-sans text-slate-100 flex overflow-hidden selection:bg-amber-500 selection:text-white">
+                
+                {/* Sidebar - Desktop */}
+                <aside className="hidden md:flex w-72 flex-col glass-panel border-r border-slate-800/50 z-20 m-4 rounded-3xl mb-4">
+                    <div className="p-8">
+                    <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl gold-gradient-bg flex items-center justify-center shadow-lg shadow-amber-500/20">
+                            <LayoutDashboard className="text-slate-900" size={20} />
+                        </div>
+                        <div>
+                        <h1 className="text-lg font-serif font-bold tracking-tight text-white leading-none">TrackYour</h1>
+                        <span className="gold-gradient-text font-serif font-bold text-lg leading-none">Studies</span>
+                        </div>
+                    </div>
+                    </div>
+
+                    <nav className="flex-1 px-4 space-y-2 py-4">
+                    <SidebarItem 
+                        icon={LayoutDashboard} 
+                        label="Dashboard" 
+                        active={activeTab === 'dashboard'} 
+                        onClick={() => setActiveTab('dashboard')} 
+                    />
+                    <SidebarItem 
+                        icon={Calendar} 
+                        label="Schedule" 
+                        active={activeTab === 'calendar'} 
+                        onClick={() => setActiveTab('calendar')} 
+                    />
+                    <SidebarItem 
+                        icon={CheckSquare} 
+                        label="Tasks" 
+                        active={activeTab === 'tasks'} 
+                        onClick={() => setActiveTab('tasks')} 
+                    />
+                    <SidebarItem 
+                        icon={Book} 
+                        label="Subjects" 
+                        active={activeTab === 'subjects'} 
+                        onClick={() => setActiveTab('subjects')} 
+                    />
+                    <SidebarItem 
+                        icon={FileText} 
+                        label="Exams" 
+                        active={activeTab === 'exams'} 
+                        onClick={() => setActiveTab('exams')} 
+                    />
+                    </nav>
+
+                    <div className="p-6">
+                    <div className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl p-4 flex items-center gap-4 border border-slate-700 shadow-inner group cursor-pointer hover:border-amber-500/30 transition-colors">
+                        <div className="h-10 w-10 rounded-full gold-gradient-bg flex items-center justify-center text-slate-900 font-bold shadow-lg">
+                        JS
+                        </div>
+                        <div>
+                        <p className="text-sm font-bold text-slate-200 group-hover:text-amber-400 transition-colors">John Student</p>
+                        <p className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Gold Member</p>
+                        </div>
+                    </div>
+                    </div>
+                </aside>
+
+                {/* Mobile Header */}
+                <div className="md:hidden fixed top-0 w-full glass-panel z-30 border-b border-slate-800 px-4 py-4 flex justify-between items-center bg-[#0f172a]/90 backdrop-blur-xl">
+                    <div className="flex items-center gap-2">
+                        <div className="w-8 h-8 rounded-lg gold-gradient-bg flex items-center justify-center">
+                            <LayoutDashboard className="text-slate-900" size={16} />
+                        </div>
+                        <h1 className="text-lg font-serif font-bold text-white">TrackYour<span className="text-amber-500">Studies</span></h1>
+                    </div>
+                    <button onClick={toggleMobileMenu} className="p-2 text-slate-400 hover:bg-slate-800 rounded-lg transition-colors">
+                    {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+                    </button>
+                </div>
+
+                {/* Mobile Menu Overlay */}
+                {isMobileMenuOpen && (
+                    <div className="fixed inset-0 bg-[#0f172a] z-20 pt-24 px-6 md:hidden animate-fade-in">
+                    <nav className="space-y-4">
+                        <SidebarItem icon={LayoutDashboard} label="Dashboard" active={activeTab === 'dashboard'} onClick={() => { setActiveTab('dashboard'); setIsMobileMenuOpen(false); }} />
+                        <SidebarItem icon={Calendar} label="Schedule" active={activeTab === 'calendar'} onClick={() => { setActiveTab('calendar'); setIsMobileMenuOpen(false); }} />
+                        <SidebarItem icon={CheckSquare} label="Tasks" active={activeTab === 'tasks'} onClick={() => { setActiveTab('tasks'); setIsMobileMenuOpen(false); }} />
+                        <SidebarItem icon={Book} label="Subjects" active={activeTab === 'subjects'} onClick={() => { setActiveTab('subjects'); setIsMobileMenuOpen(false); }} />
+                        <SidebarItem icon={FileText} label="Exams" active={activeTab === 'exams'} onClick={() => { setActiveTab('exams'); setIsMobileMenuOpen(false); }} />
+                    </nav>
+                    </div>
+                )}
+
+                {/* Main Content Area */}
+                <main className="flex-1 overflow-y-auto h-screen relative scroll-smooth pt-24 md:pt-0">
+                    {/* Ambient Background Light */}
+                    <div className="absolute top-0 left-0 w-full h-96 bg-amber-500/5 blur-[120px] pointer-events-none rounded-full transform -translate-y-1/2"></div>
+                    <div className="absolute bottom-0 right-0 w-96 h-96 bg-blue-600/5 blur-[120px] pointer-events-none rounded-full transform translate-y-1/2"></div>
+                    
+                    <div className="relative z-10 p-4 md:p-8 max-w-7xl mx-auto min-h-full pb-20">
+                    {renderContent()}
+                    </div>
+                </main>
+                </div>
+            );
+        }
+
+        const root = createRoot(document.getElementById('root'));
+        root.render(<TrackYourStudiesApp />);
+    </script>
+</body>
+</html>
+
+
